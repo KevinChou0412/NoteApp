@@ -10,6 +10,8 @@ from werkzeug.exceptions import BadRequest
 WEB_DIR = Path(__file__).resolve().parents[1] / "web"
 sys.path.insert(0, str(WEB_DIR))
 os.environ.setdefault("JWT_SECRET", secrets.token_urlsafe(32))
+os.environ.setdefault("POSTGRES_PASSWORD", secrets.token_urlsafe(32))
+os.environ.setdefault("SECRET_KEY", secrets.token_urlsafe(32))
 
 import app as notes_app
 

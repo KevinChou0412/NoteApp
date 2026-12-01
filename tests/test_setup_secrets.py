@@ -33,6 +33,8 @@ class SetupSecretsTests(unittest.TestCase):
         self.assertEqual(len(base64.b64decode(values["COMMENT_ENCRYPTION_KEY_B64"])), 32)
         self.assertEqual(len(base64.b64decode(values["EXPORT_HMAC_KEY_B64"])), 32)
         self.assertGreaterEqual(len(values["JWT_SECRET"]), 32)
+        self.assertGreaterEqual(len(values["POSTGRES_PASSWORD"]), 32)
+        self.assertGreaterEqual(len(values["SECRET_KEY"]), 32)
         self.assertEqual(self.env_file.stat().st_mode & 0o777, 0o600)
 
     def test_adds_missing_keys_without_replacing_existing_keys(self):
@@ -49,13 +51,17 @@ class SetupSecretsTests(unittest.TestCase):
         self.assertEqual(values["COMMENT_ENCRYPTION_KEY_B64"], "existing-comment-key")
         self.assertEqual(len(base64.b64decode(values["EXPORT_HMAC_KEY_B64"])), 32)
         self.assertGreaterEqual(len(values["JWT_SECRET"]), 32)
-        self.assertEqual(len(values), 3)
+        self.assertGreaterEqual(len(values["POSTGRES_PASSWORD"]), 32)
+        self.assertGreaterEqual(len(values["SECRET_KEY"]), 32)
+        self.assertEqual(len(values), 5)
 
     def test_refuses_to_replace_all_existing_keys(self):
         self.env_file.write_text(
             "COMMENT_ENCRYPTION_KEY_B64=comment\n"
             "EXPORT_HMAC_KEY_B64=export\n"
-            "JWT_SECRET=jwt\n",
+            "JWT_SECRET=jwt\n"
+            "POSTGRES_PASSWORD=password\n"
+            "SECRET_KEY=session\n",
             encoding="utf-8",
         )
 
@@ -66,8 +72,31 @@ class SetupSecretsTests(unittest.TestCase):
             self.env_file.read_text(encoding="utf-8"),
             "COMMENT_ENCRYPTION_KEY_B64=comment\n"
             "EXPORT_HMAC_KEY_B64=export\n"
-            "JWT_SECRET=jwt\n",
+            "JWT_SECRET=jwt\n"
+            "POSTGRES_PASSWORD=password\n"
+            "SECRET_KEY=session\n",
         )
+
+    def test_rotates_only_requested_secret(self):
+        original_values = {
+            "COMMENT_ENCRYPTION_KEY_B64": "comment",
+            "EXPORT_HMAC_KEY_B64": "export",
+            "JWT_SECRET": "old-jwt",
+            "POSTGRES_PASSWORD": "database",
+            "SECRET_KEY": "session",
+        }
+        self.env_file.write_text(
+            "".join(f"{name}={value}\n" for name, value in original_values.items()),
+            encoding="utf-8",
+        )
+
+        setup_secrets.main(rotate=("JWT_SECRET",))
+        values = self.read_values()
+
+        self.assertNotEqual(values["JWT_SECRET"], original_values["JWT_SECRET"])
+        for name in set(original_values) - {"JWT_SECRET"}:
+            self.assertEqual(values[name], original_values[name])
+        self.assertEqual(self.env_file.stat().st_mode & 0o777, 0o600)
 
 
 if __name__ == "__main__":

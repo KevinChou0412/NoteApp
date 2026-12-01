@@ -31,9 +31,9 @@ from flask import (
 DB_HOST = os.environ.get("DB_HOST", "db")
 DB_NAME = os.environ.get("DB_NAME", "notesapp")
 DB_USER = os.environ.get("DB_USER", "notesapp")
-DB_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "notesapp_pg_pw_2024")
+DB_PASSWORD = os.environ["POSTGRES_PASSWORD"]
 JWT_SECRET = os.environ["JWT_SECRET"]
-SECRET_KEY = os.environ.get("SECRET_KEY", "dev-session-key")
+SECRET_KEY = os.environ["SECRET_KEY"]
 COMMENT_ENCRYPTION_KEY_B64 = os.environ.get("COMMENT_ENCRYPTION_KEY_B64")
 EXPORT_HMAC_KEY_B64 = os.environ.get("EXPORT_HMAC_KEY_B64")
 
@@ -105,12 +105,8 @@ def decrypt_notes(notes):
 
 
 def log(msg):
-    """Very small access log. No rotation, no policy (see flaw #14)."""
-    try:
-        with open(LOG_FILE, "a") as fh:
-            fh.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}\n")
-    except OSError:
-        pass
+    with open(LOG_FILE, "a", encoding="utf-8") as log_file:
+        log_file.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}\n")
 
 
 # --- Database -----------------------------------------------------------------

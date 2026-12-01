@@ -10,6 +10,8 @@ from unittest.mock import patch
 WEB_DIR = Path(__file__).resolve().parents[1] / "web"
 sys.path.insert(0, str(WEB_DIR))
 os.environ.setdefault("JWT_SECRET", secrets.token_urlsafe(32))
+os.environ.setdefault("POSTGRES_PASSWORD", secrets.token_urlsafe(32))
+os.environ.setdefault("SECRET_KEY", secrets.token_urlsafe(32))
 
 import app as notes_app
 
@@ -56,14 +58,14 @@ class JwtVerificationTests(unittest.TestCase):
 
     def test_rejects_token_signed_with_old_weak_secret(self):
         token = self.make_token(
-            {"alg": "HS256"}, {"role": "teacher"}, "s3cr3t"
+            {"alg": "HS256"}, {"role": "teacher"}, "known-weak-class7-key"
         )
 
         self.assertIsNone(notes_app.verify_jwt(token))
 
     def test_api_rejects_token_signed_with_old_weak_secret(self):
         token = self.make_token(
-            {"alg": "HS256"}, {"role": "teacher"}, "s3cr3t"
+            {"alg": "HS256"}, {"role": "teacher"}, "known-weak-class7-key"
         )
         response = notes_app.app.test_client().get(
             "/api/notes/3",
